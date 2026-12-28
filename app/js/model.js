@@ -1,0 +1,114 @@
+// State shape and pure state changes. Money is integer cents everywhere.
+
+const DEFAULT_CATEGORIES = [
+  ['food', 'Food'], ['transport', 'Transport'], ['rent', 'Rent'], ['bills', 'Bills'],
+  ['shopping', 'Shopping'], ['health', 'Health'], ['fun', 'Fun'], ['other', 'Other'],
+];
+const MAX_AMOUNT = 1_000_000;
+
+export function createState() {
+  return {
+    version: 1,
+    currency: '$',
+    categories: DEFAULT_CATEGORIES.map(([id, name]) => ({ id, name })),
+    expenses: [],
+    budgets: {},
+  };
+}
+
+export function parseAmount(text) {
+  const t = String(text ?? '').trim().replace(',', '.');
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  const n = Number(t);
+  return n > 0 && n <= MAX_AMOUNT ? n : null;
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+
+export function todayLocal(now = new Date()) {
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function checkDate(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
+  if (m) {
+    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    const dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d) return date;
+  }
+  throw new Error('Enter a valid date');
+}
+
+function toCents(amount) {
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) {
+    throw new Error('Enter an amount greater than 0');
+  }
+  return Math.round(amount * 100);
+}
+
+function checkCategory(state, id) {
+  if (!state.categories.some((c) => c.id === id)) throw new Error('Choose a category');
+  return id;
+}
+
+export function addExpense(state, { amount, categoryId, note = '', date }) {
+  const expense = {
+    id: crypto.randomUUID(),
+    amountCents: toCents(amount),
+    categoryId: checkCategory(state, categoryId),
+    note: String(note).trim(),
+    date: checkDate(date),
+  };
+  return { ...state, expenses: [...state.expenses, expense] };
+}
+
+export function updateExpense(state, id, patch) {
+  if (!state.expenses.some((e) => e.id === id)) throw new Error('Expense not found');
+  const expenses = state.expenses.map((e) => {
+    if (e.id !== id) return e;
+    const next = { ...e };
+    if ('amount' in patch) next.amountCents = toCents(patch.amount);
+    if ('categoryId' in patch) next.categoryId = checkCategory(state, patch.categoryId);
+    if ('note' in patch) next.note = String(patch.note).trim();
+    if ('date' in patch) next.date = checkDate(patch.date);
+    return next;
+  });
+  return { ...state, expenses };
+}
+
+export function deleteExpense(state, id) {
+  return { ...state, expenses: state.expenses.filter((e) => e.id !== id) };
+}
+
+function cleanName(state, name, exceptId) {
+  const n = String(name ?? '').trim();
+  if (!n) throw new Error('Enter a name');
+  const dup = state.categories.some((c) => c.id !== exceptId && c.name.toLowerCase() === n.toLowerCase());
+  if (dup) throw new Error('That category already exists');
+  return n;
+}
+
+export function addCategory(state, name) {
+  const n = cleanName(state, name);
+  return { ...state, categories: [...state.categories, { id: crypto.randomUUID(), name: n }] };
+}
+
+export function renameCategory(state, id, name) {
+  checkCategory(state, id);
+  const n = cleanName(state, name, id);
+  return { ...state, categories: state.categories.map((c) => (c.id === id ? { ...c, name: n } : c)) };
+}
+
+export function setBudget(state, categoryId, amount) {
+  checkCategory(state, categoryId);
+  const budgets = { ...state.budgets };
+  if (amount === null) delete budgets[categoryId];
+  else budgets[categoryId] = toCents(amount);
+  return { ...state, budgets };
+}
+
+export function setCurrency(state, symbol) {
+  const s = String(symbol ?? '').trim();
+  if (!s) throw new Error('Enter a currency symbol');
+  return { ...state, currency: s };
+}
