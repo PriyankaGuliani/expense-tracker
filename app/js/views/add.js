@@ -21,7 +21,7 @@ export function render(container, state, dispatch, ui) {
     onsubmit: (ev) => {
       ev.preventDefault();
       const value = parseAmount(amount.value);
-      if (value === null) { error.textContent = 'Enter an amount greater than 0 (up to 1,000,000)'; return; }
+      if (value === null) { error.textContent = 'Enter an amount from 0.01 up to 1,000,000 (max 2 decimals)'; return; }
       const categoryId = form.querySelector('input[name=category]:checked')?.value;
       const data = { amount: value, categoryId, note: note.value, date: date.value };
       const message = dispatch((s) => (editing ? updateExpense(s, editing.id, data) : addExpense(s, data)));
@@ -37,7 +37,7 @@ export function render(container, state, dispatch, ui) {
       editing && el('button', { type: 'button', onclick: () => { ui.editingId = null; dispatch((s) => s); } }, 'Cancel')));
 
   const names = new Map(state.categories.map((c) => [c.id, c.name]));
-  const recent = [...state.expenses].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, 20);
+  const recent = [...state.expenses].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, ui.limit);
   const list = recent.length === 0
     ? el('p', { class: 'muted' }, 'No expenses yet. Add your first one above.')
     : el('ul', { class: 'list' }, recent.map((e) => el('li', {},
@@ -50,5 +50,8 @@ export function render(container, state, dispatch, ui) {
         if (confirm('Delete this expense?')) dispatch((s) => deleteExpense(s, e.id));
       } }, 'Delete'))));
 
-  container.append(el('h1', {}, editing ? 'Edit expense' : 'Add expense'), form, el('h2', {}, 'Recent'), list);
+  const older = state.expenses.length > ui.limit
+    && el('button', { type: 'button', onclick: () => { ui.limit += 20; dispatch((s) => s); } }, 'Show older');
+
+  container.append(el('h1', {}, editing ? 'Edit expense' : 'Add expense'), form, el('h2', {}, 'Recent'), list, older);
 }

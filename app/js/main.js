@@ -1,5 +1,6 @@
 import { load, save } from './storage.js';
 import { el } from './dom.js';
+import { todayLocal } from './model.js';
 import * as add from './views/add.js';
 import * as summary from './views/summary.js';
 import * as budgets from './views/budgets.js';
@@ -13,7 +14,8 @@ const TABS = [
 ];
 
 let state = load(localStorage);
-const ui = { tab: 'add', month: null, editingId: null, lastCategory: 'food' };
+const ui = { tab: 'add', month: null, editingId: null, lastCategory: 'food', limit: 20 };
+let renderedDay = todayLocal();
 
 // Applies a state change, saves it, re-renders. Returns an error message or null.
 function dispatch(fn) {
@@ -29,6 +31,7 @@ function dispatch(fn) {
 }
 
 function render() {
+  renderedDay = todayLocal();
   const view = document.getElementById('view');
   const nav = document.getElementById('nav');
   view.replaceChildren();
@@ -40,6 +43,16 @@ function render() {
       onclick: () => { ui.tab = id; ui.editingId = null; render(); },
     }, label)));
 }
+
+// iOS keeps home-screen apps alive in memory: when it comes back on a new day, refresh the
+// default date and current month instead of showing yesterday's.
+function refreshIfNewDay() {
+  if (document.visibilityState === 'hidden' || todayLocal() === renderedDay) return;
+  ui.month = null;
+  render();
+}
+document.addEventListener('visibilitychange', refreshIfNewDay);
+window.addEventListener('pageshow', refreshIfNewDay);
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -96,3 +96,16 @@ test('setCurrency trims and rejects blank', () => {
   assert.equal(setCurrency(base(), ' £ ').currency, '£');
   assert.throws(() => setCurrency(base(), ' '));
 });
+
+test('parseAmount allows at most two decimals (no sub-cent or 3-decimal amounts)', () => {
+  for (const bad of ['0.004', '0.001', '12.345', '1,234', '0.00']) {
+    assert.equal(parseAmount(bad), null, `should reject ${bad}`);
+  }
+  assert.equal(parseAmount('0.01'), 0.01);
+  assert.equal(parseAmount('12.5'), 12.5);
+});
+
+test('addExpense and setBudget reject amounts that round to 0 cents', () => {
+  assert.throws(() => addExpense(createState(), { amount: 0.004, categoryId: 'food', date: '2026-12-28' }));
+  assert.throws(() => setBudget(createState(), 'food', 0.001));
+});

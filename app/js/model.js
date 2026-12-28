@@ -18,7 +18,7 @@ export function createState() {
 
 export function parseAmount(text) {
   const t = String(text ?? '').trim().replace(',', '.');
-  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
   return n > 0 && n <= MAX_AMOUNT ? n : null;
 }
@@ -46,7 +46,9 @@ function toCents(amount) {
   if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT) {
     throw new Error('Enter an amount greater than 0');
   }
-  return Math.round(amount * 100);
+  const cents = Math.round(amount * 100);
+  if (cents < 1) throw new Error('Enter an amount of at least 0.01');
+  return cents;
 }
 
 function checkCategory(state, id) {

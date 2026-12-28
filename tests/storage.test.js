@@ -33,3 +33,17 @@ test('inconsistent saved data is treated as corrupt too', () => {
   assert.deepEqual(load(store), createState());
   assert.equal(store.getItem(KEY + ':corrupt'), bad);
 });
+
+test('everything the model can produce is loadable again (no self-inflicted data loss)', async () => {
+  const { parseAmount, setBudget } = await import('../app/js/model.js');
+  const store = memoryStore();
+  let s = createState();
+  for (const text of ['0.004', '0.01', '12.5']) {
+    const amount = parseAmount(text);
+    if (amount !== null) s = addExpense(s, { amount, categoryId: 'food', date: '2026-12-28' });
+  }
+  s = setBudget(s, 'food', 0.01);
+  save(store, s);
+  assert.deepEqual(load(store), s);
+  assert.equal(store.getItem(KEY + ':corrupt'), null);
+});
