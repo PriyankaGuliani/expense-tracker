@@ -29,14 +29,17 @@ export function todayLocal(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-function checkDate(date) {
+export function isValidDate(date) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
-  if (m) {
-    const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-    const dt = new Date(y, mo - 1, d);
-    if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d) return date;
-  }
-  throw new Error('Enter a valid date');
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+}
+
+function checkDate(date) {
+  if (!isValidDate(date)) throw new Error('Enter a valid date');
+  return date;
 }
 
 function toCents(amount) {
