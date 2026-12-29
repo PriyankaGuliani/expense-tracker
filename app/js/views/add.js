@@ -50,8 +50,9 @@ export function render(container, state, dispatch, ui) {
         if (confirm('Delete this expense?')) dispatch((s) => deleteExpense(s, e.id));
       } }, 'Delete'))));
 
-  const older = state.expenses.length > ui.limit
-    && el('button', { type: 'button', onclick: () => { ui.limit += 20; dispatch((s) => s); } }, 'Show older');
-
-  container.append(el('h1', {}, editing ? 'Edit expense' : 'Add expense'), form, el('h2', {}, 'Recent'), list, older);
+  container.append(el('h1', {}, editing ? 'Edit expense' : 'Add expense'), form, el('h2', {}, 'Recent'), list);
+  // Native append() would print a falsy value as text, so only append the button when it exists.
+  if (state.expenses.length > ui.limit) {
+    container.append(el('button', { type: 'button', onclick: () => { ui.limit += 20; dispatch((s) => s); } }, 'Show older'));
+  }
 }
