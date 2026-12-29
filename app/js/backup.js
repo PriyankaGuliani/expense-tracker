@@ -1,4 +1,4 @@
-import { isValidDate } from './model.js';
+import { isValidDate, INCOME_SOURCES } from './model.js';
 
 export function exportJson(state) {
   return JSON.stringify(state, null, 2);
@@ -37,11 +37,27 @@ export function parseImport(text) {
   for (const [id, cents] of Object.entries(o.budgets)) {
     if (!ids.has(id) || !isCents(cents)) throw new Error('Backup has an invalid budget');
   }
+  // Older data (saved before income existed) has no income fields: default them.
+  const income = o.income ?? [];
+  if (!Array.isArray(income)) throw new Error('Backup has invalid income');
+  const sources = new Set(INCOME_SOURCES.map((s) => s.id));
+  for (const i of income) {
+    if (!isObj(i) || typeof i.id !== 'string' || typeof i.note !== 'string'
+      || !isCents(i.amountCents) || !sources.has(i.source) || !isValidDate(i.date)) {
+      throw new Error('Backup has invalid income');
+    }
+  }
+  const budgetPercent = o.budgetPercent ?? null;
+  if (budgetPercent !== null && !(Number.isInteger(budgetPercent) && budgetPercent >= 1 && budgetPercent <= 100)) {
+    throw new Error('Backup has an invalid budget percent');
+  }
   return {
     version: 1,
     currency: o.currency.trim(),
     categories: o.categories.map(({ id, name }) => ({ id, name })),
     expenses: o.expenses.map(({ id, amountCents, categoryId, note, date }) => ({ id, amountCents, categoryId, note, date })),
     budgets: { ...o.budgets },
+    income: income.map(({ id, amountCents, source, note, date }) => ({ id, amountCents, source, note, date })),
+    budgetPercent,
   };
 }

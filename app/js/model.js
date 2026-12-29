@@ -13,8 +13,18 @@ export function createState() {
     categories: DEFAULT_CATEGORIES.map(([id, name]) => ({ id, name })),
     expenses: [],
     budgets: {},
+    income: [],
+    budgetPercent: null,
   };
 }
+
+export const INCOME_SOURCES = [
+  { id: 'paycheque', name: 'Paycheque' },
+  { id: 'side', name: 'Side income' },
+  { id: 'gift', name: 'Gift' },
+  { id: 'refund', name: 'Refund' },
+  { id: 'other-income', name: 'Other' },
+];
 
 export function parseAmount(text) {
   const t = String(text ?? '').trim().replace(',', '.');
@@ -116,4 +126,52 @@ export function setCurrency(state, symbol) {
   const s = String(symbol ?? '').trim();
   if (!s) throw new Error('Enter a currency symbol');
   return { ...state, currency: s };
+}
+
+function checkSource(source) {
+  if (!INCOME_SOURCES.some((s) => s.id === source)) throw new Error('Choose an income source');
+  return source;
+}
+
+export function addIncome(state, { amount, source, note = '', date }) {
+  const entry = {
+    id: crypto.randomUUID(),
+    amountCents: toCents(amount),
+    source: checkSource(source),
+    note: String(note).trim(),
+    date: checkDate(date),
+  };
+  return { ...state, income: [...state.income, entry] };
+}
+
+export function updateIncome(state, id, patch) {
+  if (!state.income.some((i) => i.id === id)) throw new Error('Income not found');
+  const income = state.income.map((i) => {
+    if (i.id !== id) return i;
+    const next = { ...i };
+    if ('amount' in patch) next.amountCents = toCents(patch.amount);
+    if ('source' in patch) next.source = checkSource(patch.source);
+    if ('note' in patch) next.note = String(patch.note).trim();
+    if ('date' in patch) next.date = checkDate(patch.date);
+    return next;
+  });
+  return { ...state, income };
+}
+
+export function deleteIncome(state, id) {
+  return { ...state, income: state.income.filter((i) => i.id !== id) };
+}
+
+export function parsePercent(text) {
+  const t = String(text ?? '').trim();
+  if (!/^\d{1,3}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= 100 ? n : null;
+}
+
+export function setBudgetPercent(state, percent) {
+  if (percent !== null && !(Number.isInteger(percent) && percent >= 1 && percent <= 100)) {
+    throw new Error('Enter a whole percent from 1 to 100');
+  }
+  return { ...state, budgetPercent: percent };
 }
