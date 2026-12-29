@@ -1,5 +1,5 @@
 // Cache-first offline support. Bump VERSION whenever any app file changes so phones pick up the update.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const CACHE = `expenses-${VERSION}`;
 const FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
