@@ -75,10 +75,11 @@ export function render(container, state, dispatch, ui) {
           e.note && el('div', { class: 'muted' }, e.note),
           el('div', { class: 'muted small' }, e.date)),
         el('span', { class: 'money' }, formatMoney(e.amountCents, state.currency)),
-        el('button', { type: 'button', onclick: () => { ui.editingId = e.id; dispatch((s) => s); } }, 'Edit'),
-        el('button', { type: 'button', class: 'danger', onclick: () => {
-          if (confirm(`Delete this ${cfg.noun}?`)) dispatch((s) => cfg.remove(s, e.id));
-        } }, 'Delete'));
+        el('div', { class: 'actions' },
+          el('button', { type: 'button', onclick: () => { ui.editingId = e.id; dispatch((s) => s); } }, 'Edit'),
+          el('button', { type: 'button', class: 'danger', onclick: () => {
+            if (confirm(`Delete this ${cfg.noun}?`)) dispatch((s) => cfg.remove(s, e.id));
+          } }, 'Delete')));
     }));
 
   const choose = (next) => () => { ui.kind = next; ui.editingId = null; ui.limit = 20; dispatch((s) => s); };
