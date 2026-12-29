@@ -36,7 +36,7 @@ export function monthRemaining(state, ym) {
 }
 
 export function availableMonths(state, today) {
-  const set = new Set(state.expenses.map((e) => monthKey(e.date)));
+  const set = new Set([...state.expenses, ...state.income].map((e) => monthKey(e.date)));
   set.add(monthKey(today));
   return [...set].sort().reverse();
 }

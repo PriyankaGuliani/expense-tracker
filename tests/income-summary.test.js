@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState, addIncome, addExpense, setBudgetPercent, setBudget } from '../app/js/model.js';
-import { monthIncome, incomeSpentRatio, overallLimit, leftToSpend, monthRemaining } from '../app/js/summary.js';
+import { monthIncome, incomeSpentRatio, overallLimit, leftToSpend, monthRemaining, availableMonths } from '../app/js/summary.js';
 
 const earn = (s, amount, source, date) => addIncome(s, { amount, source, date });
 const spend = (s, amount, date = '2026-12-10') => addExpense(s, { amount, categoryId: 'food', date });
@@ -47,4 +47,10 @@ test('leftToSpend falls back to per-category budgets, then null', () => {
   const noIncome = setBudget(setBudgetPercent(base, 80), 'food', 100);
   assert.equal(leftToSpend(noIncome, '2027-01').basis, 'category');
   assert.equal(leftToSpend(setBudgetPercent(base, 80), '2027-01'), null);
+});
+
+test('availableMonths also lists months that only have income, newest first', () => {
+  let s = earn(createState(), 100, 'gift', '2026-09-02');
+  s = spend(s, 5, '2026-11-05');
+  assert.deepEqual(availableMonths(s, '2026-12-29'), ['2026-12', '2026-11', '2026-09']);
 });

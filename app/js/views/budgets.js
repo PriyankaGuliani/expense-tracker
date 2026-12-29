@@ -1,7 +1,7 @@
 import { el } from '../dom.js';
-import { parseAmount, setBudget, todayLocal } from '../model.js';
+import { parseAmount, parsePercent, setBudget, setBudgetPercent, todayLocal } from '../model.js';
 import { categoryStyle } from '../theme.js';
-import { monthKey, byCategory, budgetStatus, formatMoney } from '../summary.js';
+import { monthKey, byCategory, budgetStatus, formatMoney, monthIncome, overallLimit } from '../summary.js';
 
 export function render(container, state, dispatch) {
   const ym = monthKey(todayLocal());
@@ -32,6 +32,28 @@ export function render(container, state, dispatch) {
         el('div', { class: `fill ${status.level}`, style: `width:${Math.min(status.ratio, 1) * 100}%` })));
   });
 
-  container.append(el('h1', {}, 'Budgets'), el('p', { class: 'muted' }, 'Monthly limit per category. Leave empty for none.'),
-    error, el('ul', { class: 'list' }, rows));
+  const income = monthIncome(state, ym);
+  const limit = overallLimit(state, ym);
+  const percentInput = el('input', {
+    type: 'text', inputmode: 'numeric', placeholder: 'e.g. 80', 'aria-label': 'Overall budget percent of income',
+    value: state.budgetPercent === null ? false : String(state.budgetPercent),
+    onchange: (ev) => {
+      const text = ev.target.value.trim();
+      const percent = text === '' ? null : parsePercent(text);
+      if (text !== '' && percent === null) { error.textContent = 'Enter a whole percent from 1 to 100, or leave it empty'; return; }
+      const message = dispatch((s) => setBudgetPercent(s, percent));
+      if (message) error.textContent = message;
+    },
+  });
+  const hint = income === 0 ? 'Add income to see your limit'
+    : limit === null ? "Set a limit as a percent of this month's income"
+      : `= ${formatMoney(limit, state.currency)} of this month's ${formatMoney(income, state.currency)} income`;
+  const overall = el('div', { class: 'card' },
+    el('div', { class: 'row-between' }, el('strong', {}, '🎯 Overall budget'),
+      el('span', { class: 'pct' }, percentInput, el('span', { class: 'muted' }, '% of income'))),
+    el('div', { class: 'muted small' }, hint));
+
+  container.append(el('h1', {}, 'Budgets'), overall, error,
+    el('h2', {}, 'By category'), el('p', { class: 'muted' }, 'Monthly limit per category. Leave empty for none.'),
+    el('ul', { class: 'list' }, rows));
 }

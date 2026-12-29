@@ -84,3 +84,8 @@ nav button[aria-current=page] .nav-icon { filter: none; opacity: 1; }
 .seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; background: var(--card); border-radius: 16px; box-shadow: var(--shadow); }
 .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); border-radius: 12px; }
 .seg button[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.fill.accent { background: var(--accent); }
+.card + .card { margin-top: 0; }
+.card.big + .card { margin-bottom: 4px; }
+.pct { display: flex; align-items: center; gap: 6px; }
+.pct input { width: 4.5em; text-align: right; }
