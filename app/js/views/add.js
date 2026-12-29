@@ -1,22 +1,43 @@
 import { el } from '../dom.js';
-import { parseAmount, todayLocal, addExpense, updateExpense, deleteExpense } from '../model.js';
+import {
+  parseAmount, todayLocal, INCOME_SOURCES,
+  addExpense, updateExpense, deleteExpense, addIncome, updateIncome, deleteIncome,
+} from '../model.js';
 import { formatMoney } from '../summary.js';
-import { categoryStyle } from '../theme.js';
+import { categoryStyle, incomeStyle } from '../theme.js';
+
+// One form and list serve both kinds; this says what differs between them.
+function kindConfig(kind, state, ui) {
+  if (kind === 'income') {
+    return {
+      noun: 'income', items: state.income, groups: INCOME_SOURCES, field: 'source', style: incomeStyle,
+      selected: ui.lastSource, remember: (v) => { ui.lastSource = v; },
+      add: addIncome, update: updateIncome, remove: deleteIncome, chipName: 'source',
+    };
+  }
+  return {
+    noun: 'expense', items: state.expenses, groups: state.categories, field: 'categoryId', style: categoryStyle,
+    selected: ui.lastCategory, remember: (v) => { ui.lastCategory = v; },
+    add: addExpense, update: updateExpense, remove: deleteExpense, chipName: 'category',
+  };
+}
 
 export function render(container, state, dispatch, ui) {
-  const editing = ui.editingId ? state.expenses.find((e) => e.id === ui.editingId) : null;
-  const selected = editing ? editing.categoryId : ui.lastCategory;
+  const kind = ui.kind;
+  const cfg = kindConfig(kind, state, ui);
+  const editing = ui.editingId ? cfg.items.find((e) => e.id === ui.editingId) : null;
+  const selected = editing ? editing[cfg.field] : cfg.selected;
   const error = el('p', { class: 'error', role: 'alert' });
 
   const amount = el('input', {
     id: 'amount', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00',
     'aria-label': 'Amount', value: editing ? (editing.amountCents / 100).toFixed(2) : false,
   });
-  const chips = state.categories.map((c) => {
-    const { emoji, color } = categoryStyle(c.id);
+  const chips = cfg.groups.map((g) => {
+    const { emoji, color } = cfg.style(g.id);
     return el('label', { class: 'chip', style: `--c:${color}` },
-      el('input', { type: 'radio', name: 'category', value: c.id, checked: c.id === selected }),
-      el('span', {}, `${emoji} ${c.name}`));
+      el('input', { type: 'radio', name: cfg.chipName, value: g.id, checked: g.id === selected }),
+      el('span', {}, `${emoji} ${g.name}`));
   });
   const note = el('input', { type: 'text', placeholder: 'Note (optional)', 'aria-label': 'Note', value: editing ? editing.note : false });
   const date = el('input', { type: 'date', 'aria-label': 'Date', value: editing ? editing.date : todayLocal() });
@@ -26,12 +47,12 @@ export function render(container, state, dispatch, ui) {
       ev.preventDefault();
       const value = parseAmount(amount.value);
       if (value === null) { error.textContent = 'Enter an amount from 0.01 up to 1,000,000 (max 2 decimals)'; return; }
-      const categoryId = form.querySelector('input[name=category]:checked')?.value;
-      const data = { amount: value, categoryId, note: note.value, date: date.value };
-      const message = dispatch((s) => (editing ? updateExpense(s, editing.id, data) : addExpense(s, data)));
+      const choice = form.querySelector(`input[name=${cfg.chipName}]:checked`)?.value;
+      const data = { amount: value, [cfg.field]: choice, note: note.value, date: date.value };
+      const message = dispatch((s) => (editing ? cfg.update(s, editing.id, data) : cfg.add(s, data)));
       if (message) { error.textContent = message; return; }
       ui.editingId = null;
-      ui.lastCategory = categoryId;
+      cfg.remember(choice);
     } },
     el('div', { class: 'amount-row' }, el('span', { class: 'currency' }, state.currency), amount),
     el('div', { class: 'chips' }, chips),
@@ -40,25 +61,33 @@ export function render(container, state, dispatch, ui) {
       el('button', { type: 'submit', class: 'primary' }, editing ? 'Update' : 'Save'),
       editing && el('button', { type: 'button', onclick: () => { ui.editingId = null; dispatch((s) => s); } }, 'Cancel')));
 
-  const names = new Map(state.categories.map((c) => [c.id, c.name]));
-  const recent = [...state.expenses].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, ui.limit);
+  const names = new Map(cfg.groups.map((g) => [g.id, g.name]));
+  const recent = [...cfg.items].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, ui.limit);
   const list = recent.length === 0
-    ? el('p', { class: 'muted' }, 'No expenses yet. Add your first one above.')
-    : el('ul', { class: 'list' }, recent.map((e) => el('li', {},
-      el('span', { class: 'dot', style: `--c:${categoryStyle(e.categoryId).color}` }, categoryStyle(e.categoryId).emoji),
-      el('div', { class: 'grow' },
-        el('strong', {}, names.get(e.categoryId)),
-        e.note && el('div', { class: 'muted' }, e.note),
-        el('div', { class: 'muted small' }, e.date)),
-      el('span', { class: 'money' }, formatMoney(e.amountCents, state.currency)),
-      el('button', { type: 'button', onclick: () => { ui.editingId = e.id; dispatch((s) => s); } }, 'Edit'),
-      el('button', { type: 'button', class: 'danger', onclick: () => {
-        if (confirm('Delete this expense?')) dispatch((s) => deleteExpense(s, e.id));
-      } }, 'Delete'))));
+    ? el('p', { class: 'muted' }, `No ${cfg.noun === 'income' ? 'income' : 'expenses'} yet. Add your first one above.`)
+    : el('ul', { class: 'list' }, recent.map((e) => {
+      const { emoji, color } = cfg.style(e[cfg.field]);
+      return el('li', {},
+        el('span', { class: 'dot', style: `--c:${color}` }, emoji),
+        el('div', { class: 'grow' },
+          el('strong', {}, names.get(e[cfg.field])),
+          e.note && el('div', { class: 'muted' }, e.note),
+          el('div', { class: 'muted small' }, e.date)),
+        el('span', { class: 'money' }, formatMoney(e.amountCents, state.currency)),
+        el('button', { type: 'button', onclick: () => { ui.editingId = e.id; dispatch((s) => s); } }, 'Edit'),
+        el('button', { type: 'button', class: 'danger', onclick: () => {
+          if (confirm(`Delete this ${cfg.noun}?`)) dispatch((s) => cfg.remove(s, e.id));
+        } }, 'Delete'));
+    }));
 
-  container.append(el('h1', {}, editing ? 'Edit expense' : 'Add expense'), form, el('h2', {}, 'Recent'), list);
+  const choose = (next) => () => { ui.kind = next; ui.editingId = null; ui.limit = 20; dispatch((s) => s); };
+  const switcher = el('div', { class: 'seg', role: 'group', 'aria-label': 'Type' },
+    el('button', { type: 'button', 'aria-pressed': kind === 'expense' ? 'true' : 'false', onclick: choose('expense') }, 'Expense'),
+    el('button', { type: 'button', 'aria-pressed': kind === 'income' ? 'true' : 'false', onclick: choose('income') }, 'Income'));
+
+  container.append(el('h1', {}, `${editing ? 'Edit' : 'Add'} ${cfg.noun}`), switcher, form, el('h2', {}, 'Recent'), list);
   // Native append() would print a falsy value as text, so only append the button when it exists.
-  if (state.expenses.length > ui.limit) {
+  if (cfg.items.length > ui.limit) {
     container.append(el('button', { type: 'button', onclick: () => { ui.limit += 20; dispatch((s) => s); } }, 'Show older'));
   }
 }

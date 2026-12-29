@@ -27,7 +27,9 @@ export const INCOME_SOURCES = [
 ];
 
 export function parseAmount(text) {
-  const t = String(text ?? '').trim().replace(',', '.');
+  let t = String(text ?? '').trim();
+  // "2,000" / "2,000.00" use commas as thousands separators; otherwise a comma is a decimal point ("12,50").
+  t = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
   const n = Number(t);
   return n > 0 && n <= MAX_AMOUNT ? n : null;

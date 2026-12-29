@@ -20,3 +20,16 @@ export function categoryStyle(id) {
   for (const ch of String(id ?? '')) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return { emoji: '🏷️', color: CUSTOM_COLORS[hash % CUSTOM_COLORS.length] };
 }
+
+const INCOME = {
+  paycheque: ['💼', '#059669'],
+  side: ['💻', '#0284c7'],
+  gift: ['🎁', '#db2777'],
+  refund: ['↩️', '#d97706'],
+  'other-income': ['📦', '#64748b'],
+};
+
+export function incomeStyle(source) {
+  const [emoji, color] = INCOME[source] ?? ['💰', '#64748b'];
+  return { emoji, color };
+}

@@ -14,7 +14,7 @@ const TABS = [
 ];
 
 let state = load(localStorage);
-const ui = { tab: 'add', month: null, editingId: null, lastCategory: 'food', limit: 20 };
+const ui = { tab: 'add', kind: 'expense', month: null, editingId: null, lastCategory: 'food', lastSource: 'paycheque', limit: 20 };
 let renderedDay = todayLocal();
 
 // Applies a state change, saves it, re-renders. Returns an error message or null.

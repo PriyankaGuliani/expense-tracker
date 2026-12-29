@@ -98,7 +98,7 @@ test('setCurrency trims and rejects blank', () => {
 });
 
 test('parseAmount allows at most two decimals (no sub-cent or 3-decimal amounts)', () => {
-  for (const bad of ['0.004', '0.001', '12.345', '1,234', '0.00']) {
+  for (const bad of ['0.004', '0.001', '12.345', '0.00']) {
     assert.equal(parseAmount(bad), null, `should reject ${bad}`);
   }
   assert.equal(parseAmount('0.01'), 0.01);
@@ -108,4 +108,17 @@ test('parseAmount allows at most two decimals (no sub-cent or 3-decimal amounts)
 test('addExpense and setBudget reject amounts that round to 0 cents', () => {
   assert.throws(() => addExpense(createState(), { amount: 0.004, categoryId: 'food', date: '2026-12-28' }));
   assert.throws(() => setBudget(createState(), 'food', 0.001));
+});
+
+test('parseAmount accepts comma thousands separators but keeps comma decimals', () => {
+  assert.equal(parseAmount('1,234'), 1234);
+  assert.equal(parseAmount('2,000'), 2000);
+  assert.equal(parseAmount('2,000.00'), 2000);
+  assert.equal(parseAmount('1,234.5'), 1234.5);
+  assert.equal(parseAmount('12,345'), 12345);
+  assert.equal(parseAmount('12,50'), 12.5);
+  assert.equal(parseAmount('12,5'), 12.5);
+  for (const bad of ['1,23,4', ',500', '1,2345', '1,000,001', '2,000,00']) {
+    assert.equal(parseAmount(bad), null, `should reject ${bad}`);
+  }
 });

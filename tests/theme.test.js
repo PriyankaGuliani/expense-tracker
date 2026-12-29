@@ -1,7 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createState } from '../app/js/model.js';
-import { categoryStyle } from '../app/js/theme.js';
+import { categoryStyle, incomeStyle } from '../app/js/theme.js';
+
+test('each income source has its own emoji and colour; unknown ids get a default', () => {
+  const ids = ['paycheque', 'side', 'gift', 'refund', 'other-income'];
+  const styles = ids.map((id) => incomeStyle(id));
+  assert.deepEqual(styles.map((s) => s.emoji), ['💼', '💻', '🎁', '↩️', '📦']);
+  assert.equal(new Set(styles.map((s) => s.color)).size, 5);
+  for (const id of ['x', undefined]) assert.ok(incomeStyle(id).emoji && incomeStyle(id).color);
+});
 
 test('every default category has its own emoji and colour', () => {
   const styles = createState().categories.map((c) => categoryStyle(c.id));
