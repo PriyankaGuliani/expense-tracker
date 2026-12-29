@@ -40,7 +40,7 @@ function render() {
     el('button', {
       type: 'button',
       'aria-current': id === ui.tab ? 'page' : false,
-      onclick: () => { ui.tab = id; ui.editingId = null; render(); },
+      onclick: () => { if (id !== ui.tab) ui.kind = 'expense'; ui.tab = id; ui.editingId = null; render(); },
     }, el('span', { class: 'nav-icon', 'aria-hidden': 'true' }, icon), el('span', {}, label))));
 }
 

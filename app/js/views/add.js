@@ -49,10 +49,11 @@ export function render(container, state, dispatch, ui) {
       if (value === null) { error.textContent = 'Enter an amount from 0.01 up to 1,000,000 (max 2 decimals)'; return; }
       const choice = form.querySelector(`input[name=${cfg.chipName}]:checked`)?.value;
       const data = { amount: value, [cfg.field]: choice, note: note.value, date: date.value };
-      const message = dispatch((s) => (editing ? cfg.update(s, editing.id, data) : cfg.add(s, data)));
-      if (message) { error.textContent = message; return; }
+      // dispatch re-renders immediately on success, so leave edit mode first and restore it if the save fails.
       ui.editingId = null;
       cfg.remember(choice);
+      const message = dispatch((s) => (editing ? cfg.update(s, editing.id, data) : cfg.add(s, data)));
+      if (message) { ui.editingId = editing ? editing.id : null; error.textContent = message; }
     } },
     el('div', { class: 'amount-row' }, el('span', { class: 'currency' }, state.currency), amount),
     el('div', { class: 'chips' }, chips),

@@ -19,14 +19,15 @@ function incomeCard(state, ym, spent) {
   }
   const ratio = incomeSpentRatio(state, ym);
   const limit = overallLimit(state, ym);
-  const level = limit === null ? 'accent' : budgetStatus(spent, limit).level;
+  const level = limit !== null ? budgetStatus(spent, limit).level : ratio > 1 ? 'over' : 'accent';
   return el('div', { class: 'card' },
     el('div', { class: 'row-between' }, el('strong', {}, 'Income'),
       el('span', { class: 'money' }, formatMoney(income, state.currency))),
     el('div', { class: 'row-between' },
       el('span', {}, `${Math.round(ratio * 100)}% of income spent`),
       limit !== null && el('span', { class: 'muted small' }, `Budget ${state.budgetPercent}% = ${formatMoney(limit, state.currency)}`)),
-    el('div', { class: 'bar' }, el('div', { class: `fill ${level}`, style: `width:${(Math.min(ratio, 1) * 100).toFixed(1)}%` })));
+    el('div', { class: 'bar' }, el('div', { class: `fill ${level}`, style: `width:${(Math.min(ratio, 1) * 100).toFixed(1)}%` })),
+    ratio > 1 && el('div', { class: 'over-text small' }, 'More than you earned this month'));
 }
 
 export function render(container, state, dispatch, ui) {
