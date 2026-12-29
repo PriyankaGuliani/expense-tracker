@@ -47,3 +47,25 @@ export function formatMoney(cents, currency) {
   const whole = Math.floor(abs / 100).toLocaleString('en-US');
   return `${sign}${currency}${whole}.${String(abs % 100).padStart(2, '0')}`;
 }
+
+export function monthIncome(state, ym) {
+  return state.income.filter((i) => monthKey(i.date) === ym).reduce((t, i) => t + i.amountCents, 0);
+}
+
+export function incomeSpentRatio(state, ym) {
+  const income = monthIncome(state, ym);
+  return income === 0 ? null : monthTotal(state, ym) / income;
+}
+
+export function overallLimit(state, ym) {
+  const income = monthIncome(state, ym);
+  if (state.budgetPercent === null || income === 0) return null;
+  return Math.round((state.budgetPercent / 100) * income);
+}
+
+export function leftToSpend(state, ym) {
+  const limit = overallLimit(state, ym);
+  if (limit !== null) return { cents: limit - monthTotal(state, ym), basis: 'overall' };
+  const left = monthRemaining(state, ym);
+  return left === null ? null : { cents: left, basis: 'category' };
+}
