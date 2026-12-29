@@ -7,10 +7,10 @@ import * as budgets from './views/budgets.js';
 import * as settings from './views/settings.js';
 
 const TABS = [
-  ['add', 'Add', add],
-  ['summary', 'Summary', summary],
-  ['budgets', 'Budgets', budgets],
-  ['settings', 'Settings', settings],
+  ['add', 'Add', add, '➕'],
+  ['summary', 'Summary', summary, '📊'],
+  ['budgets', 'Budgets', budgets, '🎯'],
+  ['settings', 'Settings', settings, '⚙️'],
 ];
 
 let state = load(localStorage);
@@ -36,12 +36,12 @@ function render() {
   const nav = document.getElementById('nav');
   view.replaceChildren();
   TABS.find(([id]) => id === ui.tab)[2].render(view, state, dispatch, ui);
-  nav.replaceChildren(...TABS.map(([id, label]) =>
+  nav.replaceChildren(...TABS.map(([id, label, , icon]) =>
     el('button', {
       type: 'button',
       'aria-current': id === ui.tab ? 'page' : false,
       onclick: () => { ui.tab = id; ui.editingId = null; render(); },
-    }, label)));
+    }, el('span', { class: 'nav-icon', 'aria-hidden': 'true' }, icon), el('span', {}, label))));
 }
 
 // iOS keeps home-screen apps alive in memory: when it comes back on a new day, refresh the

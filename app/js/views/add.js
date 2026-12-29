@@ -1,6 +1,7 @@
 import { el } from '../dom.js';
 import { parseAmount, todayLocal, addExpense, updateExpense, deleteExpense } from '../model.js';
 import { formatMoney } from '../summary.js';
+import { categoryStyle } from '../theme.js';
 
 export function render(container, state, dispatch, ui) {
   const editing = ui.editingId ? state.expenses.find((e) => e.id === ui.editingId) : null;
@@ -11,9 +12,12 @@ export function render(container, state, dispatch, ui) {
     id: 'amount', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.00',
     'aria-label': 'Amount', value: editing ? (editing.amountCents / 100).toFixed(2) : false,
   });
-  const chips = state.categories.map((c) => el('label', { class: 'chip' },
-    el('input', { type: 'radio', name: 'category', value: c.id, checked: c.id === selected }),
-    el('span', {}, c.name)));
+  const chips = state.categories.map((c) => {
+    const { emoji, color } = categoryStyle(c.id);
+    return el('label', { class: 'chip', style: `--c:${color}` },
+      el('input', { type: 'radio', name: 'category', value: c.id, checked: c.id === selected }),
+      el('span', {}, `${emoji} ${c.name}`));
+  });
   const note = el('input', { type: 'text', placeholder: 'Note (optional)', 'aria-label': 'Note', value: editing ? editing.note : false });
   const date = el('input', { type: 'date', 'aria-label': 'Date', value: editing ? editing.date : todayLocal() });
 
@@ -41,8 +45,10 @@ export function render(container, state, dispatch, ui) {
   const list = recent.length === 0
     ? el('p', { class: 'muted' }, 'No expenses yet. Add your first one above.')
     : el('ul', { class: 'list' }, recent.map((e) => el('li', {},
+      el('span', { class: 'dot', style: `--c:${categoryStyle(e.categoryId).color}` }, categoryStyle(e.categoryId).emoji),
       el('div', { class: 'grow' },
-        el('strong', {}, names.get(e.categoryId)), e.note && el('span', { class: 'muted' }, ` ${e.note}`),
+        el('strong', {}, names.get(e.categoryId)),
+        e.note && el('div', { class: 'muted' }, e.note),
         el('div', { class: 'muted small' }, e.date)),
       el('span', { class: 'money' }, formatMoney(e.amountCents, state.currency)),
       el('button', { type: 'button', onclick: () => { ui.editingId = e.id; dispatch((s) => s); } }, 'Edit'),

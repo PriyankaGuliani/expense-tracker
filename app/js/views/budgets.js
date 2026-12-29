@@ -1,5 +1,6 @@
 import { el } from '../dom.js';
 import { parseAmount, setBudget, todayLocal } from '../model.js';
+import { categoryStyle } from '../theme.js';
 import { monthKey, byCategory, budgetStatus, formatMoney } from '../summary.js';
 
 export function render(container, state, dispatch) {
@@ -23,7 +24,7 @@ export function render(container, state, dispatch) {
       },
     });
     return el('li', { class: 'col' },
-      el('div', { class: 'row-between' }, el('strong', {}, c.name), input),
+      el('div', { class: 'row-between' }, el('strong', {}, `${categoryStyle(c.id).emoji} ${c.name}`), input),
       el('div', { class: 'muted small' }, budget
         ? `${formatMoney(used, state.currency)} of ${formatMoney(budget, state.currency)}`
         : `${formatMoney(used, state.currency)} spent this month`),
